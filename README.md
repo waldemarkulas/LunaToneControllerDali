@@ -205,6 +205,21 @@ Zasady:
 - **Token:** gdy ustawiona jest `DALI_WEB_TOKEN`, API wymaga logowania tokenem (strona pokazuje formularz). Bez tej zmiennej API jest otwarte, więc taka wersja nie może być dostępna spoza Twojej sieci. Na serwerze zawsze ustaw token, a najlepiej postaw przed aplikacją HTTPS (reverse proxy).
 - Jeden port obsługuje jedno połączenie naraz. Komendy z web są serializowane, a równoległe uruchomienie CLI na tym samym porcie zakończy się błędem.
 
+### Sterowanie ze strony D4IDaliPage
+
+Strona D4IDaliPage (zakładka „Sterowanie DALI”) wysyła komendy do tego serwera z przeglądarki. Serwer musi zezwolić na adres tej strony:
+
+- `DALI_WEB_ORIGINS` to lista adresów stron po przecinku. Domyślnie `https://waldemarkulas.github.io` (GitHub Pages).
+- Jeśli otwierasz D4IDaliPage z dysku (`file://`), przeglądarka wysyła origin `null`. Dopisz go tylko razem z tokenem:
+
+```powershell
+$env:DALI_WEB_TOKEN = "moj-tajny-token"
+$env:DALI_WEB_ORIGINS = "https://waldemarkulas.github.io,null"
+python -m uvicorn web_app:app --host 127.0.0.1 --port 8000
+```
+
+Chrome i Edge przy pierwszym połączeniu strony z internetu do `127.0.0.1` mogą zapytać o zgodę na dostęp do sieci lokalnej. Trzeba ją zaakceptować.
+
 ## 6. Testy
 
 ### 6a. Testy automatyczne (bez sprzętu)

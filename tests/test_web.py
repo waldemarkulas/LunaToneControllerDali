@@ -153,3 +153,26 @@ def test_version_is_reported_by_api_and_page(client):
     assert APP_VERSION == "IPT_Lunatone_v1.0.0"
     assert client.get("/api/commands").json()["version"] == APP_VERSION
     assert APP_VERSION in client.get("/").text
+
+
+def test_cors_allows_configured_origin(client):
+    origin = "https://waldemarkulas.github.io"
+    r = client.options("/api/run", headers={
+        "Origin": origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type",
+        "Access-Control-Request-Private-Network": "true",
+    })
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == origin
+    assert r.headers["access-control-allow-private-network"] == "true"
+
+
+def test_cors_rejects_unknown_origin(client):
+    r = client.options("/api/run", headers={
+        "Origin": "https://evil.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Private-Network": "true",
+    })
+    assert r.status_code == 400
+    assert "access-control-allow-origin" not in r.headers

@@ -13,6 +13,10 @@ Uruchomienie na serwerze:
 
 Zmienna DALI_WEB_TOKEN włącza wymóg logowania tokenem. Bez niej API jest otwarte,
 więc nie wystawiaj takiej wersji poza własną sieć.
+
+Zmienna DALI_WEB_ORIGINS (adresy po przecinku) pozwala innym stronom, np. D4IDaliPage,
+wysyłać komendy do tego serwera z przeglądarki. Domyślnie: https://waldemarkulas.github.io.
+Strona otwarta z dysku (file://) ma origin "null": dopisz go tylko razem z DALI_WEB_TOKEN.
 """
 
 import asyncio
@@ -23,6 +27,7 @@ import os
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -33,6 +38,11 @@ from dali_logging import log_event
 from dali_version import APP_VERSION
 
 WEB_TOKEN = os.environ.get("DALI_WEB_TOKEN", "")
+WEB_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("DALI_WEB_ORIGINS", "https://waldemarkulas.github.io").split(",")
+    if o.strip()
+]
 INDEX_HTML = Path(__file__).resolve().parent / "web" / "index.html"
 
 # Komendy widoczne w interfejsie. Muszą odpowiadać podkomendom z build_parser().
@@ -135,6 +145,16 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title=APP_VERSION, version=APP_VERSION, lifespan=lifespan)
+
+if WEB_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=WEB_ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+        # Chrome pyta stronę z internetu o zgodę na dostęp do localhost.
+        allow_private_network=True,
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
