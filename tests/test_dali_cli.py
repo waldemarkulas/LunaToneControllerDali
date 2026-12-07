@@ -226,3 +226,19 @@ def test_status_header_shows_version(fake_driver):
 
     assert code == 0
     assert any(APP_VERSION in line for line in lines)
+
+
+def test_format_response_bitmap_and_missing():
+    import dali.gear.emergency as em
+    from dali.frame import BackwardFrame
+
+    status = em.QueryEmergencyStatus.response(BackwardFrame(0x08))
+    assert app.format_response(status) == "QueryEmergencyStatusResponse: 8 (battery fully charged)"
+    empty = em.QueryEmergencyStatus.response(BackwardFrame(0))
+    assert app.format_response(empty) == "QueryEmergencyStatusResponse: 0 (brak flag)"
+    assert app.format_response(em.QueryEmergencyStatus.response(None)) == \
+        "QueryEmergencyStatusResponse: brak odpowiedzi"
+    assert app.format_response(em.QueryBatteryCharge.response(None)) == \
+        "NumericResponseMask: brak odpowiedzi"
+    assert app.format_response(em.QueryBatteryCharge.response(BackwardFrame(200))) == \
+        "NumericResponseMask: 200"

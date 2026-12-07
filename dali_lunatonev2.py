@@ -26,6 +26,8 @@ import sys
 
 from dali.driver.serial import DriverLubaRs232
 from dali.address import GearShort, GearBroadcast
+from dali.command import BitmapResponse
+from dali.exceptions import MissingResponse
 
 from dali.gear.general import (
     Off,
@@ -323,7 +325,19 @@ def hexdump(data: list, width: int = 16) -> list[str]:
 def format_response(response) -> str:
     if response is None:
         return "brak odpowiedzi (komenda bez odpowiedzi lub brak zwrotu)"
-    value = getattr(response, "value", None)
+    name = type(response).__name__
+    raw = getattr(response, "raw_value", None)
+    if hasattr(response, "raw_value") and raw is None:
+        return f"{name}: brak odpowiedzi"
+    if isinstance(response, BitmapResponse):
+        # Odpowiedź bitowa (np. status awaryjny DT1): liczba + nazwy ustawionych flag.
+        if raw.error:
+            return f"{name}: błąd ramki (kolizja)"
+        return f"{name}: {raw.as_integer} ({str(response) or 'brak flag'})"
+    try:
+        value = getattr(response, "value", None)
+    except MissingResponse:
+        return f"{name}: brak odpowiedzi"
     if value is not None:
         return f"{type(response).__name__}: {value}"
     return repr(response)
